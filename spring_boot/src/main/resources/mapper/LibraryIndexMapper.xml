@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.LibraryIndexMapper">
+
+    <!-- 查询用户可选择的词库列表 -->
+    <!-- 包括：官方词库（creatorId=0） + 自己创建的私有词库 + 他人公开的词库 -->
+    <select id="selectAvailableLibraries" resultType="com.wordlearning.WordCCB.entity.LibraryIndex">
+        SELECT * FROM library_index
+        WHERE creator_id = 0  -- 官方词库
+        OR creator_id = #{userId}  -- 自己创建的词库（包括私有）
+        OR is_public = 1  -- 他人公开的词库
+        ORDER BY 
+            CASE WHEN creator_id = 0 THEN 0 ELSE 1 END,  -- 官方词库优先
+            popularity DESC,  -- 然后按热门程度
+            create_time DESC  -- 最后按创建时间
+    </select>
+
+    <!-- 查询用户自己创建的词库列表 -->
+    <select id="selectUserCreatedLibraries" resultType="com.wordlearning.WordCCB.entity.LibraryIndex">
+        SELECT * FROM library_index
+        WHERE creator_id = #{userId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 更新词库的单词数量 -->
+    <update id="updateWordCount">
+        UPDATE library_index
+        SET total_words = #{count}
+        WHERE library_id = #{libraryId}
+    </update>
+
+    <!-- 增加词库的热门程度计数 -->
+    <update id="incrementPopularity">
+        UPDATE library_index
+        SET popularity = popularity + 1
+        WHERE library_id = #{libraryId}
+    </update>
+
+    <!-- 根据词库名和创建者ID查询词库 -->
+    <select id="selectByLibraryNameAndCreator" resultType="com.wordlearning.WordCCB.entity.LibraryIndex">
+        SELECT * FROM library_index
+        WHERE library_name = #{libraryName}
+        AND creator_id = #{creatorId}
+    </select>
+    
+    <!-- 获取词库详情 -->
+    <select id="getLibraryDetail" resultType="java.util.HashMap">
+        SELECT 
+            li.*,
+            u.username AS creatorNickname,
+            (SELECT COUNT(DISTINCT user_id) FROM user_category_progress WHERE library_id = #{libraryId}) AS learnedUsersCount,
+            (SELECT COUNT(*) FROM learning_note WHERE library_id = #{libraryId}) AS noteCount,
+            (SELECT COUNT(*) FROM library_comment WHERE library_id = #{libraryId}) AS commentCount
+        FROM library_index li
+        LEFT JOIN `user` u ON li.creator_id = u.user_id
+        WHERE li.library_id = #{libraryId}
+        LIMIT 1
+    </select>
+</mapper>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.WordLibraryMapper">
+
+    <!-- 根据词库ID查询词库中的所有单词ID -->
+    <select id="selectWordIdsByLibraryId" resultType="java.lang.Integer">
+        SELECT word_id FROM word_library
+        WHERE library_id = #{libraryId}
+    </select>
+
+    <!-- 查询用户在指定词库中已学习的单词数量 -->
+    <select id="selectLearnedCountByUserAndLibrary" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM word_library wl
+        JOIN memory_record mr ON wl.word_id = mr.word_id
+        WHERE mr.user_id = #{userId}
+        AND wl.library_id = #{libraryId}
+    </select>
+
+    <!-- 查询用户在指定词库中未学习的单词ID列表 -->
+    <select id="selectUnlearnedWordIds" resultType="java.lang.Integer">
+        SELECT wl.word_id FROM word_library wl
+        LEFT JOIN memory_record mr ON wl.word_id = mr.word_id AND mr.user_id = #{userId}
+        WHERE wl.library_id = #{libraryId}
+        AND mr.word_id IS NULL
+        ORDER BY RAND()
+        LIMIT #{limit}
+    </select>
+
+    <!-- 根据词库ID和单词ID删除词库中的单词 -->
+    <delete id="deleteByLibraryAndWord">
+        DELETE FROM word_library
+        WHERE library_id = #{libraryId}
+        AND word_id = #{wordId}
+    </delete>
+    
+    <!-- 根据词库ID删除所有单词关联 -->
+    <delete id="deleteByLibraryId">
+        DELETE FROM word_library
+        WHERE library_id = #{libraryId}
+    </delete>
+</mapper>

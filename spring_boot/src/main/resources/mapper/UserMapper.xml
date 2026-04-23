@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.UserMapper">
+    <!-- 让MyBatis-Plus自动处理基本的CRUD操作 -->
+    
+    <!-- 根据用户名和密码查询用户 -->
+    <select id="selectByUserIdAndPassword" resultType="com.wordlearning.WordCCB.entity.User">
+        SELECT * FROM user WHERE (user_id = #{userId} OR username = #{userId}) AND password = #{password} AND deleted = 0
+    </select>
+    
+    <!-- 根据用户ID查询用户 -->
+    <select id="selectByUserId" resultType="com.wordlearning.WordCCB.entity.User">
+        SELECT * FROM user WHERE user_id = #{userId} AND deleted = 0
+    </select>
+    
+    <!-- 更新用户当前选择的词库 -->
+    <update id="updateUserCategory">
+        UPDATE user 
+        SET current_category_id = #{categoryId} 
+        WHERE user_id = #{userId} AND deleted = 0
+    </update>
+    
+    <!-- 更新用户当前选择的词库和总单词数 -->
+    <update id="updateUserCategoryWithWords">
+        UPDATE user 
+        SET current_category_id = #{categoryId}, 
+            current_total_words = #{totalWords}
+        WHERE user_id = #{userId} AND deleted = 0
+    </update>
+    
+    <!-- 更新用户名 -->
+    <update id="updateUsername">
+        UPDATE user 
+        SET username = #{username} 
+        WHERE user_id = #{userId} AND deleted = 0
+    </update>
+    
+    <!-- 更新用户密码 -->
+    <update id="updatePassword">
+        UPDATE user 
+        SET password = #{newPassword} 
+        WHERE user_id = #{userId} AND password = #{oldPassword} AND deleted = 0
+    </update>
+    
+    <!-- 更新用户头像 -->
+    <update id="updateAvatar">
+        UPDATE user 
+        SET avatar_url = #{avatarUrl} 
+        WHERE user_id = #{userId} AND deleted = 0
+    </update>
+</mapper>

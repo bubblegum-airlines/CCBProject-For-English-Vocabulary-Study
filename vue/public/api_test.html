@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>词词背 API 测试页面</title>
+    <link href="https://cdn.jsdelivr.net/npm/antd@5.0.0/dist/reset.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #1890ff;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 1px solid #e8e8e8;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 6px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        input, button {
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        input {
+            width: 250px;
+            border: 1px solid #d9d9d9;
+            margin-bottom: 15px;
+        }
+        input:focus {
+            border-color: #40a9ff;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+        button {
+            background-color: #1890ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #40a9ff;
+        }
+        button.secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        button.secondary:hover {
+            background-color: #e0e0e0;
+        }
+        #results {
+            background-color: #f0f2f5;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #1890ff;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .test-result {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #389e0d;
+        }
+        .error {
+            background-color: #fff2f0;
+            border: 1px solid #ffccc7;
+            color: #cf1322;
+        }
+        .info {
+            background-color: #e6f7ff;
+            border: 1px solid #91d5ff;
+            color: #0958d9;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .time-info {
+            color: #999;
+            font-size: 12px;
+        }
+        .token-display {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>词状元 API 测试页面</h1>
+        
+        <p><strong>注意：</strong>此测试页面在 Vue 开发服务器中运行，通过配置的代理访问后端 API。</p>
+        
+        <div class="test-section">
+            <div class="test-header">
+                <h2>测试1: 登录API</h2>
+                <button id="loginTestBtn">运行测试</button>
+            </div>
+            
+            <div class="form-group">
+                <label for="userId">用户名/ID：</label>
+                <input type="text" id="userId" value="user1" placeholder="请输入用户名或ID">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">密码：</label>
+                <input type="password" id="password" value="123456" placeholder="请输入密码">
+            </div>
+            
+            <div class="token-display" id="loginTokenDisplay" style="display: none;">
+                <strong>Token: </strong>
+                <span id="tokenValue"></span>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <div class="test-header">
+                <h2>测试2: 词库API</h2>
+                <button id="categoryTestBtn">运行测试</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>批量测试</h2>
+            <button id="runAllTestsBtn">运行全部测试</button>
+            <button id="clearResultsBtn" class="secondary">清除结果</button>
+        </div>
+        
+        <div id="results">
+            <p>测试结果将显示在这里...</p>
+        </div>
+    </div>
+
+    <script>
+        // API 基础路径 - 注意：这里使用相对路径，会通过 Vue 开发服务器的代理转发
+        const API_BASE_URL = '/api';
+        let authToken = null;
+        
+        // 显示测试结果
+        function showResult(testName, isSuccess, data) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `test-result ${isSuccess ? 'success' : 'error'}`;
+            
+            const timestamp = new Date().toISOString();
+            const timeInfo = document.createElement('div');
+            timeInfo.className = 'time-info';
+            timeInfo.textContent = `测试时间: ${timestamp}`;
+            
+            const header = document.createElement('h3');
+            header.textContent = `${testName} - ${isSuccess ? '成功' : '失败'}`;
+            
+            const content = document.createElement('pre');
+            content.textContent = JSON.stringify(data, null, 2);
+            
+            resultDiv.appendChild(header);
+            resultDiv.appendChild(timeInfo);
+            resultDiv.appendChild(content);
+            
+            // 添加到结果区域的顶部
+            if (resultsDiv.firstChild) {
+                resultsDiv.insertBefore(resultDiv, resultsDiv.firstChild);
+            } else {
+                resultsDiv.appendChild(resultDiv);
+            }
+            
+            // 滚动到顶部
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        // 清除测试结果
+        function clearResults() {
+            document.getElementById('results').innerHTML = '<p>测试结果将显示在这里...</p>';
+        }
+        
+        // 测试登录API
+        async function testLoginAPI() {
+            const userId = document.getElementById('userId').value;
+            const password = document.getElementById('password').value;
+            const startTime = performance.now();
+            
+            try {
+                logMessage("发起登录请求...");
+                const response = await fetch(`${API_BASE_URL}/user/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        userId: userId,
+                        password: password
+                    }),
+                });
+                
+                const endTime = performance.now();
+                logMessage(`请求完成，耗时: ${(endTime - startTime).toFixed(2)}ms, 状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    showResult("登录API测试", false, {
+                        error: `HTTP错误 ${response.status}`,
+                        responseText: errorText,
+                        time: `${(endTime - startTime).toFixed(2)}ms`
+                    });
+                    return;
+                }
+                
+                const data = await response.json();
+                showResult("登录API测试", true, {
+                    message: "登录成功",
+                    data: data,
+                    time: `${(endTime - startTime).toFixed(2)}ms`
+                });
+                
+                // 保存token
+                if (data.token) {
+                    authToken = data.token;
+                    document.getElementById('tokenValue').textContent = data.token;
+                    document.getElementById('loginTokenDisplay').style.display = 'block';
+                }
+                
+                return data;
+            } catch (error) {
+                const endTime = performance.now();
+                showResult("登录API测试", false, {
+                    error: error.toString(),
+                    stack: error.stack,
+                    time: `${(endTime - startTime).toFixed(2)}ms`
+                });
+                console.error("登录测试出错:", error);
+                throw error;
+            }
+        }
+        
+        // 测试词库API
+        async function testCategoryAPI() {
+            const startTime = performance.now();
+            
+            try {
+                logMessage("发起词库请求...");
+                
+                // 构建请求头
+                const headers = {
+                    'Content-Type': 'application/json',
+                };
+                
+                // 如果有token，添加到请求头
+                if (authToken) {
+                    headers['Authorization'] = `Bearer ${authToken}`;
+                    logMessage("使用授权token发送请求");
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/category/list`, {
+                    method: 'GET',
+                    headers: headers
+                });
+                
+                const endTime = performance.now();
+                logMessage(`请求完成，耗时: ${(endTime - startTime).toFixed(2)}ms, 状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    showResult("词库API测试", false, {
+                        error: `HTTP错误 ${response.status}`,
+                        responseText: errorText,
+                        time: `${(endTime - startTime).toFixed(2)}ms`
+                    });
+                    return;
+                }
+                
+                const data = await response.json();
+                showResult("词库API测试", true, {
+                    message: "获取词库列表成功",
+                    data: data,
+                    time: `${(endTime - startTime).toFixed(2)}ms`
+                });
+                
+                return data;
+            } catch (error) {
+                const endTime = performance.now();
+                showResult("词库API测试", false, {
+                    error: error.toString(),
+                    stack: error.stack,
+                    time: `${(endTime - startTime).toFixed(2)}ms`
+                });
+                console.error("词库测试出错:", error);
+                throw error;
+            }
+        }
+        
+        // 运行所有测试
+        async function runAllTests() {
+            const startTime = performance.now();
+            let loginSuccess = false;
+            
+            logMessage("===== 开始所有测试 =====");
+            
+            try {
+                // 先测试登录
+                await testLoginAPI();
+                loginSuccess = true;
+                
+                // 如果登录成功，再测试词库API
+                if (loginSuccess) {
+                    await testCategoryAPI();
+                } else {
+                    logMessage("登录失败，跳过词库API测试");
+                }
+                
+                const endTime = performance.now();
+                const totalTime = (endTime - startTime).toFixed(2);
+                logMessage(`===== 所有测试完成 ===== 总耗时: ${totalTime}ms`);
+                
+                // 显示总体结果
+                showResult("测试总结", true, {
+                    message: "所有测试执行完毕",
+                    results: {
+                        loginSuccess: loginSuccess,
+                    },
+                    totalTime: `${totalTime}ms`
+                });
+                
+            } catch (error) {
+                const endTime = performance.now();
+                const totalTime = (endTime - startTime).toFixed(2);
+                logMessage(`===== 测试出错 ===== 总耗时: ${totalTime}ms, 错误: ${error.message}`);
+                
+                // 显示总体错误
+                showResult("测试总结", false, {
+                    message: "测试执行过程中发生错误",
+                    error: error.toString(),
+                    totalTime: `${totalTime}ms`
+                });
+            }
+        }
+        
+        // 记录日志到控制台和结果区域
+        function logMessage(message) {
+            console.log(message);
+            
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv.firstChild && resultsDiv.firstChild.tagName === 'P' && 
+                resultsDiv.firstChild.textContent === '测试结果将显示在这里...') {
+                resultsDiv.innerHTML = '';
+            }
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'test-result info';
+            logEntry.textContent = message;
+            
+            if (resultsDiv.firstChild) {
+                resultsDiv.insertBefore(logEntry, resultsDiv.firstChild);
+            } else {
+                resultsDiv.appendChild(logEntry);
+            }
+        }
+        
+        // 绑定按钮事件
+        document.getElementById('loginTestBtn').addEventListener('click', testLoginAPI);
+        document.getElementById('categoryTestBtn').addEventListener('click', testCategoryAPI);
+        document.getElementById('runAllTestsBtn').addEventListener('click', runAllTests);
+        document.getElementById('clearResultsBtn').addEventListener('click', clearResults);
+        
+        // 页面加载完成后自动执行一些初始化
+        window.addEventListener('load', function() {
+            logMessage("API测试页面加载完成，可以开始测试了。");
+        });
+    </script>
+</body>
+</html>

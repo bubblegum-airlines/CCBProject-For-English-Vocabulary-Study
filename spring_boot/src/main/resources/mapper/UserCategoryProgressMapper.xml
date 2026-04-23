@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.UserCategoryProgressMapper">
+    
+    <!-- 获取用户所有词库的学习进度，包含词库信息 -->
+    <select id="getUserCategoryProgressWithDetails" resultType="com.wordlearning.WordCCB.entity.UserCategoryProgress">
+        SELECT * FROM user_category_progress
+        WHERE userId = #{userId}
+    </select>
+    
+    <!-- 获取用户当前选中的词库学习进度 -->
+    <select id="getCurrentUserCategory" resultType="com.wordlearning.WordCCB.entity.UserCategoryProgress">
+        SELECT * FROM user_category_progress
+        WHERE userId = #{userId} AND isSelected = 1
+    </select>
+    
+    <!-- 取消用户所有词库的选中状态 -->
+    <update id="unselectAllCategories">
+        UPDATE user_category_progress
+        SET isSelected = 0
+        WHERE userId = #{userId}
+    </update>
+    
+    <!-- 设置指定词库为选中状态 -->
+    <update id="selectCategory">
+        UPDATE user_category_progress
+        SET isSelected = 1
+        WHERE userId = #{userId} AND categoryId = #{categoryId}
+    </update>
+    
+    <!-- 更新用户在指定词库的已学习单词数 -->
+    <update id="updateCurrentWords">
+        UPDATE user_category_progress
+        SET currentWords = currentWords + #{increment}
+        WHERE userId = #{userId} AND categoryId = #{categoryId}
+    </update>
+</mapper>

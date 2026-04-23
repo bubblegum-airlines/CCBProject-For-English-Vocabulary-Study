@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.MemoryRecordMapper">
+
+    <!-- 查询用户需要复习的单词 -->
+    <select id="selectReviewWords" resultType="com.wordlearning.WordCCB.entity.MemoryRecord">
+        SELECT * FROM memory_record
+        WHERE user_id = #{userId}
+        AND next_review_time &lt;= NOW()
+        AND is_mastered = 0
+        ORDER BY next_review_time ASC
+    </select>
+    
+    <!-- 根据词库查询用户需要复习的单词 -->
+    <select id="selectReviewWordsByCategory" resultType="com.wordlearning.WordCCB.entity.MemoryRecord">
+        SELECT mr.* FROM memory_record mr
+        JOIN word_library wl ON mr.word_id = wl.word_id
+        WHERE mr.user_id = #{userId}
+        AND wl.library_id = #{categoryId}
+        AND mr.next_review_time &lt;= NOW()
+        AND mr.is_mastered = 0
+        ORDER BY mr.next_review_time ASC
+    </select>
+    
+    <!-- 根据用户ID和单词ID查询记忆记录 -->
+    <select id="selectByUserAndWord" resultType="com.wordlearning.WordCCB.entity.MemoryRecord">
+        SELECT * FROM memory_record
+        WHERE user_id = #{userId}
+        AND word_id = #{wordId}
+    </select>
+    
+    <!-- 更新单词记忆状态 -->
+    <update id="updateMemoryStatus">
+        UPDATE memory_record
+        SET review_count = #{reviewCount},
+            e_factor = #{eFactor},
+            next_review_time = #{nextReviewTime},
+            is_mastered = CASE WHEN #{reviewCount} >= 6 THEN 1 ELSE is_mastered END,
+            update_time = NOW()
+        WHERE user_id = #{userId}
+        AND word_id = #{wordId}
+    </update>
+    
+    <!-- 查询用户已学习的单词数量 -->
+    <select id="selectLearnedWordCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM memory_record
+        WHERE user_id = #{userId}
+    </select>
+    
+    <!-- 查询用户在指定词库中已学习的单词数量 -->
+    <select id="selectLearnedCountByLibrary" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM memory_record mr
+        JOIN word_library wl ON mr.word_id = wl.word_id
+        WHERE mr.user_id = #{userId}
+        AND wl.library_id = #{libraryId}
+    </select>
+    
+    <!-- 查询用户今日学习的单词数量 -->
+    <select id="selectTodayLearnedCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT word_id) FROM memory_record
+        WHERE user_id = #{userId}
+        AND DATE(update_time) = CURRENT_DATE
+    </select>
+    
+    <!-- 查询用户某一天学习的单词数量 -->
+    <select id="selectDayLearnedCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT word_id) FROM memory_record
+        WHERE user_id = #{userId}
+        AND DATE(update_time) = #{dateStr}
+    </select>
+    
+    <!-- 查询用户本周学习的单词数量 -->
+    <select id="selectWeekLearnedCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT word_id) FROM memory_record
+        WHERE user_id = #{userId}
+        AND update_time >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)
+    </select>
+    
+    <!-- 查询用户已掌握的单词数量 -->
+    <select id="selectMasteredWordCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM memory_record
+        WHERE user_id = #{userId}
+        AND is_mastered = 1
+    </select>
+    
+    <!-- 查询用户收藏的单词 -->
+    <select id="selectFavoriteWords" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT s.* FROM stardict s
+        JOIN memory_record mr ON s.id = mr.word_id
+        WHERE mr.user_id = #{userId}
+        AND mr.favorites = 1
+        ORDER BY mr.update_time DESC
+    </select>
+    
+    <!-- 根据用户ID和单词ID查询记忆记录 -->
+    <select id="selectByUserAndWord" resultType="com.wordlearning.WordCCB.entity.MemoryRecord">
+        SELECT * FROM memory_record
+        WHERE user_id = #{userId}
+        AND word_id = #{wordId}
+    </select>
+    
+    <!-- 更新单词收藏状态 -->
+    <update id="updateFavoritesStatus">
+        UPDATE memory_record
+        SET favorites = #{favorites},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+        AND word_id = #{wordId}
+    </update>
+    
+    <!-- 如果记录不存在则插入收藏状态 -->
+    <insert id="insertFavoriteStatus" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO memory_record (user_id, word_id, favorites, review_count, e_factor, next_review_time, is_mastered)
+        VALUES (#{userId}, #{wordId}, #{favorites}, 0, 2.5, NOW(), 0)
+        ON DUPLICATE KEY UPDATE
+        favorites = VALUES(favorites),
+        update_time = NOW()
+    </insert>
+    
+    <!-- 获取所有用户学习的单词总量 -->
+    <select id="selectTotalLearnedWordCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM memory_record
+    </select>
+</mapper>

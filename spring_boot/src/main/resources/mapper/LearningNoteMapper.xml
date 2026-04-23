@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.LearningNoteMapper">
+
+    <resultMap id="BaseResultMap" type="com.wordlearning.WordCCB.entity.LearningNote">
+        <id column="note_id" property="noteId"/>
+        <result column="library_id" property="libraryId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="is_liked" property="isLiked"/>
+    </resultMap>
+
+    <!-- 根据词库ID获取学习笔记列表（带分页） -->
+    <select id="getNotesByLibraryId" resultMap="BaseResultMap">
+        SELECT ln.*, 
+               COUNT(nl.id) as like_count
+        FROM learning_note ln
+        LEFT JOIN note_like nl ON ln.note_id = nl.note_id
+        WHERE ln.library_id = #{libraryId}
+        GROUP BY ln.note_id
+        ORDER BY ln.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 获取词库学习笔记总数 -->
+    <select id="getNoteCountByLibraryId" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM learning_note
+        WHERE library_id = #{libraryId}
+    </select>
+
+    <!-- 获取热门学习笔记（按创建时间排序） -->
+    <select id="getHotNotes" resultMap="BaseResultMap">
+        SELECT * FROM learning_note
+        WHERE library_id = #{libraryId}
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取用户是否点赞了某个笔记 -->
+    <select id="isNoteLikedByUser" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM note_like
+        WHERE note_id = #{noteId} AND user_id = #{userId}
+    </select>
+
+    <!-- 根据用户ID获取学习笔记列表 -->
+    <select id="getNotesByUserId" resultMap="BaseResultMap">
+        SELECT * FROM learning_note
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 增加学习笔记浏览量（当前版本不实际更新，保留接口兼容性） -->
+    <update id="incrementViewCount">
+        -- 数据库表中没有view_count字段，此方法保留接口兼容性
+        UPDATE learning_note
+        SET update_time = NOW()
+        WHERE note_id = #{noteId}
+    </update>
+
+</mapper>

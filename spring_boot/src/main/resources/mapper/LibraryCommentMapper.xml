@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.LibraryCommentMapper">
+
+    <resultMap id="BaseResultMap" type="com.wordlearning.WordCCB.entity.LibraryComment">
+        <id column="comment_id" property="id"/>
+        <result column="library_id" property="libraryId"/>
+        <result column="user_id" property="userId"/>
+        <result column="content" property="content"/>
+        <result column="likes_count" property="likeCount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="is_top" property="isTop"/>
+        <result column="is_official" property="isOfficial"/>
+    </resultMap>
+
+    <!-- 获取词库的所有评论 -->
+    <select id="getCommentsByLibraryId" resultMap="BaseResultMap">
+        SELECT * FROM library_comment
+        WHERE library_id = #{libraryId}
+        ORDER BY 
+            create_time DESC
+    </select>
+
+    <!-- 获取词库评论总数 -->
+    <select id="getCommentCountByLibraryId" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM library_comment
+        WHERE library_id = #{libraryId}
+    </select>
+
+    <!-- 获取热门评论（按点赞数排序） -->
+    <select id="getHotComments" resultMap="BaseResultMap">
+        SELECT * FROM library_comment
+        WHERE library_id = #{libraryId}
+        ORDER BY 
+            create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取用户是否点赞了某个评论 -->
+    <select id="isCommentLikedByUser" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM comment_like
+        WHERE comment_id = #{commentId} AND user_id = #{userId}
+    </select>
+
+</mapper>

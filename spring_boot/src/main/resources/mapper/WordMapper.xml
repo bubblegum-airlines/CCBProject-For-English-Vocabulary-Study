@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.WordMapper">
+
+    <!-- 根据单词ID列表查询单词 -->
+    <select id="selectByWordIds" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT * FROM stardict
+        WHERE id IN
+        <foreach item="wordId" collection="wordIds" open="(" separator="," close=")">
+            #{wordId}
+        </foreach>
+    </select>
+    
+    <!-- 根据词库ID查询单词 -->
+    <select id="selectByLibraryId" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT s.* FROM stardict s
+        JOIN word_library wl ON s.id = wl.word_id
+        WHERE wl.library_id = #{libraryId}
+        ORDER BY s.id ASC
+        <if test="limit != -1">
+            LIMIT #{limit}
+        </if>
+    </select>
+    
+    <!-- 根据词库ID和用户ID查询未学习的单词 -->
+    <select id="selectUnlearnedWordsByLibrary" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT s.* FROM stardict s
+        JOIN word_library wl ON s.id = wl.word_id
+        LEFT JOIN memory_record mr ON s.id = mr.word_id AND mr.user_id = #{userId}
+        WHERE wl.library_id = #{libraryId}
+        AND mr.word_id IS NULL
+        ORDER BY s.frq ASC, s.bnc ASC
+        LIMIT #{limit}
+    </select>
+    
+    <!-- 根据词频查询单词（用于新词推荐） -->
+    <select id="selectWordsByFrequency" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT s.* FROM stardict s
+        JOIN word_library wl ON s.id = wl.word_id
+        WHERE wl.library_id = #{libraryId}
+        ORDER BY s.frq ASC, s.bnc ASC
+        LIMIT #{limit}
+    </select>
+    
+    <!-- 批量查询单词信息 -->
+    <select id="selectByWords" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT * FROM stardict
+        WHERE word IN
+        <foreach item="word" collection="words" open="(" separator="," close=")">
+            #{word}
+        </foreach>
+    </select>
+    
+    <!-- 根据单词拼写查询单词 -->
+    <select id="selectByWord" resultType="com.wordlearning.WordCCB.entity.Word">
+        SELECT * FROM stardict
+        WHERE word = #{word}
+    </select>
+    
+    <!-- 根据单词拼写查询单词ID -->
+    <select id="selectWordIdByWord" resultType="java.lang.Integer">
+        SELECT id FROM stardict
+        WHERE word = #{word}
+    </select>
+    
+    <!-- 根据单词ID查询例句 -->
+    <select id="selectExamplesByWordId" resultType="com.wordlearning.WordCCB.entity.WordExample">
+        SELECT * FROM tb_voc_examples
+        WHERE wordid = #{wordId}
+        ORDER BY heat DESC
+    </select>
+
+</mapper>

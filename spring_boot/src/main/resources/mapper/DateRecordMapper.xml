@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wordlearning.WordCCB.mapper.DateRecordMapper">
+
+    <!-- 根据用户ID和日期查询学习记录 -->
+    <select id="selectByUserAndDate" resultType="com.wordlearning.WordCCB.entity.DateRecord">
+        SELECT user_id, date, learn_count, review_count, learning_time FROM date_record
+        WHERE user_id = #{userId}
+        AND date = #{date}
+    </select>
+    
+    <!-- 查询用户的学习统计 -->
+    <select id="selectUserStatistics" resultType="com.wordlearning.WordCCB.entity.DateRecord">
+        SELECT 
+            SUM(learn_count) as learnCount,
+            SUM(review_count) as reviewCount,
+            SUM(learning_time) as totalLearningTime
+        FROM date_record
+        WHERE user_id = #{userId}
+    </select>
+    
+    <!-- 更新今日学习记录 -->
+    <update id="updateTodayRecord">
+        UPDATE date_record 
+        SET 
+            learn_count = learn_count + #{learnCount}, 
+            review_count = review_count + #{reviewCount}, 
+            learning_time = learning_time + #{learningTime}
+        WHERE user_id = #{userId} AND date = #{date}
+    </update>
+    
+    <!-- 插入今日学习记录 -->
+    <insert id="insertTodayRecord">
+        INSERT INTO date_record (user_id, date, learn_count, review_count, learning_time)
+        VALUES (#{userId}, #{date}, #{learnCount}, #{reviewCount}, #{learningTime})
+    </insert>
+
+</mapper>
